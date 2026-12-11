@@ -1,0 +1,1576 @@
+\documentclass{article}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{subcaption}
+
+\title{Aproximación de una cuerda por infinitos péndulos de longitud infinitesimal}
+\author{Cesc Barrera y Ernest J. Redolat}
+\date{Abril 2026}
+
+\usepackage[spanish]{babel}  % Perquè l'índex digui "Índex" i no "Contents"
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+
+\usepackage{amsmath}         % Fonamental per a les equacions (EDO, EDP)
+\usepackage{hyperref}        % Perquè l'índex tingui enllaços clicables
+\usepackage[a4paper, total={16cm, 24cm}]{geometry}
+\usepackage{comment}
+
+\usepackage{enumitem}
+\setlist{nosep} % Això elimina l'espai vertical extra dins i fora de les llistes
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+%%%%%%%%%%%%%%% Per a introduir codi
+\usepackage{listings}
+\usepackage{xcolor}
+
+% Definició de colors estil MATLAB
+\definecolor{mComment}{RGB}{34,139,34}    % Verd per a comentaris
+\definecolor{mString}{RGB}{160,32,240}   % lila per a text
+\definecolor{mKeyword}{RGB}{0,0,255}     % Blau per a paraules clau
+
+\lstset{
+    language=Matlab,                     
+    backgroundcolor=\color{gray!5},      
+    basicstyle=\footnotesize\ttfamily,   
+    keywordstyle=\color{mKeyword},       
+    commentstyle=\color{mComment},       
+    stringstyle=\color{mString},         
+    numbers=left,                        
+    numberstyle=\tiny\color{gray},       
+    stepnumber=1,                        
+    frame=single,                        
+    breaklines=true,                     
+    showstringspaces=false,
+    % --- AFAGEIX AIXÒ PER ALS ACENTS I LA Ñ ---
+    extendedchars=true,
+    literate=
+      {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+      {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+      {à}{{\`a}}1 {è}{{\`e}}1 {ò}{{\`o}}1
+      {À}{{\`A}}1 {È}{{\`E}}1 {Ò}{{\`O}}1
+      {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ç}{{\c{c}}}1 {Ç}{{\c{C}}}1
+      {ï}{{\"\i}}1 {ü}{{\"u}}1 {Ï}{{\"I}}1 {Ü}{{\"U}}1 {¿}{{?`}}1  {¡}{{!`}}1 {º}{{\textordmasculine}}1
+}
+%%%%%%%%%%%%%%%
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,         % Pots posar 'blue' si vols que es vegin els enllaços
+    urlcolor=blue,
+    pdftitle={Treball de Física i Mètodes Numèrics},
+}
+\setlength{\parindent}{0pt}      % No volem sangria
+\setlength{\parskip}{1em}        % Volem un espai (equivalent a una 'm') entre paràgrafs
+\begin{document}
+
+\maketitle
+\newpage
+%%Se debe explicar en qué consiste el problema a resolver, cuáles son sus variables (todas las funciones incógnita y la variable dependiente), cuáles son sus parámetros (cantidades que intervienen, pero no son variables), cuáles son las ecuaciones diferenciales que lo modelan y, finalmente, es crucial interpretar los resultados obtenidos.
+
+{
+\setlength{\parskip}{0pt}
+\footnotesize
+\tableofcontents
+}
+\newpage
+\begin{comment}
+\section{Introducció}
+Les equacions diferencials són una de les eines matemàtiques més potents per resoldre problemes aplicats a la física. L'objectiu d'aquest treball és aplicar-les per a resoldre les equacions del moviment d'un sistema físic i ser capaços de modelitzar-lo i representar-lo mitjançant mètodes numèrics (MATLAB).
+
+El problema que plantegem és un sistema de n pèndols, cada un amb massa $m=\frac{M}{n}$ i longitud $l=\frac{L}{n}$ , amb l'extrem del primer fixat i els altres connectats pels extrems, que interactuen mútuament sense forces de fricció. A més, també volem aplicar aquest sistema per al cas amb n tendint a infinit per aproximar el moviment d'una corda contínua amb massa i de longitud finita, essent aquest l'objectiu final del treball.
+
+La motivació que ens ha portat a realitzar aquest treball són les ganes d'aprendre a descriure aquest sistema físic amb equacions diferencials, usar mètodes numèrics per a resoldre-les i fer recerca sobre els mètodes per a poder passar del cas discret al continu.
+
+\section{Equacions del moviment}
+
+    \subsection{Sistema discret}
+    El sistema discret consisteix en un conjunt de n pèndols acoblats en cadena. Per descriure la posició de cada pèndul i facilitar els càlculs, en comptes de coordenades cartesianes emprarem coordenades generalitzades, és a dir, l'angle $\theta_i$ que forma cada pèndul amb la vertical. A més, representarem l'evolució del sistema mitjançant el seu Lagrangià $(\mathcal{L})$.
+    \begin{figure}[h] % [h] intenta posar-la "aquí" (here)
+    \centering
+    \includegraphics[width=0.8\textwidth]{} 
+    \caption{Esquema del sistema de $n$ pèndols acoblats.}
+    \label{fig:pendols}
+\end{figure}
+        \subsubsection{Variables i paràmetres}
+        Les variables implicades són les següents:\begin{itemize}
+            \item Funcions incògnita: coordenades generalitzades angulars en funció del temps $\theta_{i}(t)$  ($i=1,...,n$)
+            \item Variable independent: temps $t$
+        \end{itemize}
+        Els paràmetres implicats són els següents:
+        \begin{itemize}
+            \item Gravetat ($g$)
+            \item Nombre de pèndols ($n$)
+            \item Longitud total ($L$)
+            \item Massa total ($M$)
+            \item Condicions inicials (Angles=$\theta_{i,0}$  Velocitats angulars=$\dot\theta_{i,0}$)
+        \end{itemize}
+        \subsubsection{Sistema d'equacions diferencials. Equació Euler-Lagrange}
+        Per plantejar les equacions del moviment, fer-ho amb la 2ª llei de Newton seria difícil i ineficient perquè s'haurien de considerar les forces de tensió en cada segment, que donen lloc a múltiples equacions per cada component. Per aquest motiu, és més senzill representar el sistema a partir de l'energia que conté. El lagrangià d'un sistema és la funció $\mathcal{L}=T-V$ on $T$ és l'energia cinètica i $V$ l'energia potencial. Aquesta funció escalar conté tota la informació necessària sobre el moviment del sistema. A partir del principi de mínima acció (o de Hamilton), que exposa que la natura sempre segueix la trajectòria que minimitza l'acció, es pot deduir l'equació d'Euler-Lagrange:
+        \begin{equation}
+        \frac{d}{dt} \left( \frac{\partial \mathcal{L}}{\partial \dot{\theta}_i} \right) - \frac{\partial \mathcal{L}}{\partial \theta_i} = 0
+        \end{equation}
+        Per aplicar-la, primer calculem l'energia cinètica $T$ del sistema, que és la suma de l'energia cinètica de cada pèndol.
+
+    \subsection{Sistema continu}
+        \subsubsection{Plantejament de la integral}
+        \subsubsection{Fórmula per la densitat Lagrangiana}
+        \subsubsection{Pas de la EDP a la EDO}
+        \subsubsection{Funció de Bessel}
+\end{comment}
+
+\section{Introducción y Modelización del Sistema}
+
+La transición entre la mecánica de sistemas discretos y la mecánica de medios continuos constituye uno de los pilares sobre los que se asienta la física teórica moderna. El estudio de una cuerda bajo la acción de la gravedad, aunque aparentemente trivial, representa un desafío analítico que obliga a conectar el formalismo lagrangiano de $n$ partículas con la teoría de campos y las funciones especiales.
+
+Históricamente, este problema hunde sus raíces en el siglo XVIII. Fue Daniel Bernoulli quien, en 1732, propuso modelizar una cuerda colgante como una sucesión finita de péndulos acoplados para deducir sus modos normales de vibración. Este enfoque no solo permitió comprender la dinámica de las cuerdas vibrantes, sino que sentó las bases de lo que más tarde serían las series de Fourier y la resolución de ecuaciones diferenciales mediante funciones ortogonales.
+
+En el presente trabajo, nos proponemos derivar la ecuación de movimiento de una cuerda ideal de densidad lineal uniforme ($\lambda = M/L$) y longitud $L$, suspendida de un extremo fijo. Para alcanzar una solución de alto rigor matemático, el desarrollo se estructurará en dos etapas críticas:
+
+\begin{enumerate}
+    \item \textbf{Modelización Discreta:} La cuerda se aproximará inicialmente como un sistema de $n$ masas puntuales unidas por segmentos rígidos sin masa. Utilizaremos el formalismo de Euler-Lagrange para describir las interacciones y la transferencia de tensión a lo largo de la cadena.
+    \item \textbf{Límite Continuo:} Mediante el paso al límite cuando el número de péndulos $n \to \infty$ y la masa de cada elemento $m \to 0$, transformaremos el conjunto de ecuaciones diferenciales ordinarias acopladas en una ecuación en derivadas parciales que gobierna el desplazamiento lateral de la cuerda.
+\end{enumerate}
+
+\subsection{Hipótesis y Aproximaciones}
+Para garantizar la solubilidad analítica del sistema sin perder la esencia física del fenómeno, se asumen las siguientes condiciones:
+\begin{itemize}
+    \item \textbf{Régimen de pequeñas oscilaciones:} Se considera que el ángulo de deflexión $\theta$ es lo suficientemente pequeño como para validar las aproximaciones $\sin \theta \approx \theta$ y $\cos \theta \approx 1 - \frac{1}{2}\theta^2$.
+    \item \textbf{Cuerda ideal:} Se desprecia la rigidez a la flexión, los efectos disipativos del aire y cualquier deformación elástica longitudinal.
+    \item \textbf{Tensión gravitatoria:} A diferencia de una cuerda en tensión constante, la fuerza recuperadora en este sistema dependerá intrínsecamente de la altura, siendo nula en el extremo libre y máxima en el punto de suspensión.
+\end{itemize}
+
+\newpage
+\section{Formalismo Lagrangiano del Sistema Discreto}
+
+Para abordar la dinámica de la cuerda, comenzamos modelizándola como una cadena de $n$ péndulos acoplados. Consideramos que la cuerda tiene una masa total $M$ y una longitud $L$, por lo que definimos para cada elemento:
+\begin{itemize}
+    \item $l = \frac{L}{n}$: longitud de cada segmento rígido.
+    \item $m = \frac{M}{n} = \lambda l$: masa de cada partícula puntual situada al final de cada segmento.
+    \item $\theta_i(t)$: ángulo del segmento $i$-ésimo respecto a la vertical.
+\end{itemize}
+
+\subsection{Análisis de la Energía Potencial ($U$)}
+La energía potencial del sistema es la suma de las energías potenciales gravitatorias de cada una de las $n$ masas. Tomando el punto de suspensión como origen de coordenadas ($y=0$), la posición vertical de la masa $k$-ésima viene dada por la suma de las proyecciones verticales de los segmentos que tiene por encima:
+\begin{equation}
+y_k = -l \sum_{i=1}^{k} \cos \theta_i
+\end{equation}
+
+La energía potencial total $U$ se define como:
+\begin{equation}
+U = \sum_{k=1}^n m g y_k = -mgl \sum_{k=1}^n \sum_{i=1}^k \cos \theta_i
+\end{equation}
+
+Para simplificar esta expresión, realizamos un reordenamiento del sumatorio doble (sumación por partes discreta). Observamos que el ángulo $\theta_1$ aparece en la expresión de la altura de todas las masas ($n$ veces), el ángulo $\theta_2$ aparece en $n-1$ masas, y así sucesivamente. Por lo tanto:
+\begin{equation}
+U = -mgl \sum_{i=1}^n (n-i+1) \cos \theta_i
+\end{equation}
+
+Considerando el régimen de \textit{pequeñas oscilaciones}, aplicamos el desarrollo de Taylor $\cos \theta_i \approx 1 - \frac{1}{2}\theta_i^2$. Despreciando los términos constantes (que no afectan a las ecuaciones del movimiento), el potencial se reduce a:
+\begin{equation}
+U \approx \frac{1}{2} mgl \sum_{i=1}^n (n-i+1) \theta_i^2
+\end{equation}
+
+\subsection{Análisis de la Energía Cinética ($K$)}
+En el régimen de pequeñas oscilaciones, el movimiento vertical es de segundo orden respecto al horizontal ($\dot{y}_k \approx 0$), por lo que la energía cinética reside fundamentalmente en la velocidad horizontal. La posición horizontal $x_k$ de la masa $k$ es:
+\begin{equation}
+x_k = l \sum_{i=1}^k \sin \theta_i \approx l \sum_{i=1}^k \theta_i
+\end{equation}
+
+Derivando respecto al tiempo, obtenemos la velocidad de la partícula $k$:
+\begin{equation}
+v_{x,k} = \dot{x}_k = l \sum_{i=1}^k \dot{\theta}_i
+\end{equation}
+
+La energía cinética total del sistema es la suma de las energías de cada partícula:
+\begin{equation}
+K = \frac{1}{2} m \sum_{k=1}^n v_{x,k}^2 = \frac{1}{2} m l^2 \sum_{k=1}^n \left( \sum_{i=1}^k \dot{\theta}_i \right)^2
+\end{equation}
+
+\subsection{Lagrangiana del Sistema}
+Combinando los resultados anteriores, definimos la función Lagrangiana $\mathcal{L} = K - U$ como:
+\begin{equation}
+\mathcal{L} = \frac{1}{2} m l^2 \sum_{k=1}^n \left( \sum_{i=1}^k \dot{\theta}_i \right)^2 - \frac{1}{2} mgl \sum_{i=1}^n (n-i+1) \theta_i^2
+\end{equation}
+Esta expresión representa la dinámica completa del sistema discreto y servirá como base fundamental para realizar el paso al límite continuo.
+
+\newpage
+
+\section{El Límite Continuo: Transición a la Mecánica de Medios Continuos}
+
+Para realizar la transición al continuo, tomamos el límite cuando el número de segmentos $n \to \infty$ y la longitud de cada uno $l \to 0$, manteniendo la longitud total $L = nl$ constante. En este proceso, la posición discreta de la masa $i$-ésima se convierte en una variable continua $y \in [0, L]$.
+
+El desplazamiento horizontal de la cuerda en cada punto $y$ y en cada instante $t$ vendrá definido por la función $x(y, t)$. La relación entre el ángulo del segmento y el desplazamiento lateral se obtiene observando la pendiente de la cuerda:
+\begin{equation}
+\theta_i \approx \sin \theta_i \approx \frac{\Delta x}{\Delta y} \longrightarrow \frac{\partial x(y, t)}{\partial y}
+\end{equation}
+
+\subsection{Límite de la Energía Potencial ($U$)}
+Partimos de la expresión discreta del potencial para pequeñas oscilaciones:
+\begin{equation}
+U \approx \frac{1}{2} mgl \sum_{i=1}^n (n-i+1) \theta_i^2
+\end{equation}
+Sustituyendo $m = \lambda l$ y reconociendo que el término $l(n-i+1)$ representa la distancia desde el extremo inferior de la cuerda hasta el punto $y$ (es decir, la longitud de cuerda que cuelga, $L-y$), la suma se transforma en la siguiente integral:
+\begin{equation}
+U = \frac{1}{2} \int_0^L \lambda g (L-y) \left( \frac{\partial x}{\partial y} \right)^2 dy
+\end{equation}
+Aquí, identificamos el término $T(y) = \lambda g (L-y)$ como la \textbf{tensión local} de la cuerda. Es fundamental notar que la tensión es máxima en el anclaje ($y=0$, donde $T = \lambda g L = Mg$) y nula en el extremo libre ($y=L$).
+
+\subsection{Límite de la Energía Cinética ($K$)}
+En el sistema discreto, la velocidad horizontal de la masa $k$ era $v_{x,k} = l \sum_{i=1}^k \dot{\theta}_i$. En el límite continuo, esta acumulación de velocidades angulares se traduce simplemente en la derivada temporal del desplazamiento horizontal:
+\begin{equation}
+v_x(y, t) = \frac{\partial x(y, t)}{\partial t}
+\end{equation}
+Sustituyendo $m = \lambda dy$, la energía cinética total del sistema continuo se expresa como:
+\begin{equation}
+K = \frac{1}{2} \int_0^L \lambda \left( \frac{\partial x}{\partial t} \right)^2 dy
+\end{equation}
+
+\subsection{Densidad Lagrangiana y Ecuación de Movimiento}
+Definimos la \textbf{densidad Lagrangiana} $\mathcal{L}$ tal que la Lagrangiana total es $L_{tot} = \int \mathcal{L} dy$:
+\begin{equation}
+\mathcal{L} = K_{dens} - U_{dens} = \frac{1}{2} \lambda \left( \frac{\partial x}{\partial t} \right)^2 - \frac{1}{2} \lambda g (L-y) \left( \frac{\partial x}{\partial y} \right)^2
+\end{equation}
+
+\newpage
+
+\section{Deducción de la Ecuación de Movimiento: Principio de Mínima Acción}
+
+Para obtener la ecuación de movimiento de forma rigurosa, partimos del \textbf{Principio de Hamilton}. Definimos la acción $\mathcal{S}$ como el funcional que integra la densidad lagrangiana $\mathcal{L}$ en el dominio espacial de la cuerda $[0, L]$ y en el intervalo temporal $[t_1, t_2]$:
+\begin{equation}
+\mathcal{S}[x(y,t)] = \int_{t_1}^{t_2} \int_{0}^{L} \mathcal{L}(x, x_t, x_y, y, t) \, dy \, dt
+\end{equation}
+
+\subsection{Variación de la Acción y Desarrollo de Taylor}
+
+Partimos de la definición de la acción para la trayectoria real $x(y, t)$:
+\begin{equation}
+\mathcal{S}[x(y,t)] = \int_{t_1}^{t_2} \int_{0}^{L} \mathcal{L}(x, x_t, x_y, y, t) \, dy \, dt
+\end{equation}
+
+Siguiendo el principio de la mínima acción, introducimos un pequeño desfase  o variación infinitesimal, pasando de la trayectoria real $x$ a una configuración perturbada $x + \delta x$. La variación de la acción se define como la diferencia entre la acción de la trayectoria perturbada y la original:
+\begin{equation}
+\delta \mathcal{S} = \int_{t_1}^{t_2} \int_{0}^{L} \left[ \mathcal{L}(x + \delta x, x_t + \delta x_t, x_y + \delta x_y, y, t) - \mathcal{L}(x, x_t, x_y, y, t) \right] dy \, dt
+\end{equation}
+
+Dado que el desplazamiento $\delta x$ es infinitamente pequeño, podemos tratar los términos del integrando mediante un \textbf{desarrollo de Taylor multivariable} alrededor de la trayectoria no perturbada. Al ser una variación de primer orden, despreciamos los términos cuadráticos y superiores ($\delta^2 \approx 0$):
+\begin{equation}
+\mathcal{L}(x + \delta x, x_t + \delta x_t, x_y + \delta x_y) \approx \mathcal{L} + \frac{\partial \mathcal{L}}{\partial x} \delta x + \frac{\partial \mathcal{L}}{\partial x_t} \delta x_t + \frac{\partial \mathcal{L}}{\partial x_y} \delta x_y
+\end{equation}
+
+Sustituyendo este desarrollo en la expresión de $\delta \mathcal{S}$, el término $\mathcal{L}(x, x_t, x_y, y, t)$ se cancela, resultando en la expresión variacional buscada:
+\begin{equation}
+\delta \mathcal{S} = \int_{t_1}^{t_2} \int_{0}^{L} \left[ \frac{\partial \mathcal{L}}{\partial x} \delta x + \frac{\partial \mathcal{L}}{\partial x_t} \delta x_t + \frac{\partial \mathcal{L}}{\partial x_y} \delta x_y \right] dy \, dt = 0
+\end{equation}
+
+Es importante destacar que en este proceso las variables independientes $(y, t)$ mantienen su valor constante, ya que el desplazamiento es puramente funcional en la coordenada $x$.
+
+\subsection{Desglose de la integración por partes}
+
+Analizamos los términos de derivadas por separado:
+
+\begin{enumerate}
+    \item \textbf{Término temporal:} Aplicando la regla del producto para la derivada temporal:
+    \begin{equation}
+    \int_{t_1}^{t_2} \frac{\partial \mathcal{L}}{\partial x_t} \frac{\partial (\delta x)}{\partial t} dt = \left[ \frac{\partial \mathcal{L}}{\partial x_t} \delta x \right]_{t_1}^{t_2} - \int_{t_1}^{t_2} \frac{\partial}{\partial t} \left( \frac{\partial \mathcal{L}}{\partial x_t} \right) \delta x \, dt
+    \end{equation}
+    El término de frontera se anula ya que la variación $\delta x$ es cero en $t_1$ y $t_2$.
+
+    \item \textbf{Término espacial:} Procediendo de igual manera para la coordenada $y$:
+    \begin{equation}
+    \int_{0}^{L} \frac{\partial \mathcal{L}}{\partial x_y} \frac{\partial (\delta x)}{\partial y} dy = \left[ \frac{\partial \mathcal{L}}{\partial x_y} \delta x \right]_{0}^{L} - \int_{0}^{L} \frac{\partial}{\partial y} \left( \frac{\partial \mathcal{L}}{\partial x_y} \right) \delta x \, dy
+    \end{equation}
+    En $y=0$, la cuerda está anclada, por lo que $\delta x(0, t) = 0$. En $y=L$, el término $\frac{\partial \mathcal{L}}{\partial x_y} = -\lambda g (L-y) x_y$ se anula debido a que la tensión es nula en el extremo libre ($L-L=0$).
+\end{enumerate}
+
+\subsection{Ecuación de Euler-Lagrange para el medio continuo}
+
+Sustituyendo estos resultados en la variación de la acción, agrupamos todos los términos que dependen de $\delta x$:
+\begin{equation}
+\delta \mathcal{S} = \int_{t_1}^{t_2} \int_{0}^{L} \left[ \frac{\partial \mathcal{L}}{\partial x} - \frac{\partial}{\partial t} \left( \frac{\partial \mathcal{L}}{\partial x_t} \right) - \frac{\partial}{\partial y} \left( \frac{\partial \mathcal{L}}{\partial x_y} \right) \right] \delta x \, dy \, dt = 0
+\end{equation}
+
+Por el Lema Fundamental del Cálculo de Variaciones, dado que $\delta x$ es arbitrario, el integrando debe ser idénticamente nulo:
+\begin{equation}
+\frac{\partial \mathcal{L}}{\partial x} - \frac{\partial}{\partial t} \left( \frac{\partial \mathcal{L}}{\partial x_t} \right) - \frac{\partial}{\partial y} \left( \frac{\partial \mathcal{L}}{\partial x_y} \right) = 0
+\end{equation}
+
+Sustituyendo nuestra densidad lagrangiana $\mathcal{L} = \frac{1}{2}\lambda x_t^2 - \frac{1}{2}\lambda g(L-y) x_y^2$:
+\begin{itemize}
+    \item $\frac{\partial \mathcal{L}}{\partial x} = 0$ (La energía no depende de la posición absoluta horizontal).
+    \item $\frac{\partial \mathcal{L}}{\partial x_t} = \lambda x_t \implies \frac{\partial}{\partial t}(\dots) = \lambda \frac{\partial^2 x}{\partial t^2}$
+    \item $\frac{\partial \mathcal{L}}{\partial x_y} = -\lambda g(L-y) x_y \implies \frac{\partial}{\partial y}(\dots) = -\frac{\partial}{\partial y} \left[ \lambda g (L-y) \frac{\partial x}{\partial y} \right]$
+\end{itemize}
+
+Llegamos finalmente a la ecuación de movimiento:
+\begin{equation}
+\lambda \frac{\partial^2 x}{\partial t^2} = \frac{\partial}{\partial y} \left[ \lambda g (L-y) \frac{\partial x}{\partial y} \right]
+\end{equation}
+\newpage
+
+\section{Resolución de la EDP: Separación de Variables y Funciones de Bessel}
+
+La ecuación de movimiento obtenida es una ecuación en derivadas parciales (EDP) lineal y estacionaria:
+\begin{equation}
+\lambda \frac{\partial^2 x}{\partial t^2} = \frac{\partial}{\partial y} \left[ \lambda g (L-y) \frac{\partial x}{\partial y} \right]
+\end{equation}
+
+Dada la independencia explícita del tiempo en los coeficientes, proponemos una solución mediante el método de \textbf{separación de variables}:
+\begin{equation}
+x(y, t) = Y(y) T(t)
+\end{equation}
+
+Al sustituir esta expresión en la EDP y dividir por $\lambda Y T$, obtenemos:
+\begin{equation}
+\frac{1}{T} \frac{d^2 T}{dt^2} = \frac{g}{Y} \frac{d}{dy} \left[ (L-y) \frac{dY}{dy} \right] = -\omega^2
+\end{equation}
+
+Donde $-\omega^2$ es la constante de separación (elegida negativa para representar soluciones oscilatorias). 
+
+\subsection{Resolución de la componente temporal}
+
+Tras la separación de variables, la ecuación que gobierna la evolución temporal del sistema es:
+\begin{equation}
+\frac{d^2 T(t)}{dt^2} + \omega^2 T(t) = 0
+\end{equation}
+
+Esta expresión corresponde a la ecuación de un \textbf{oscilador armónico simple}. La solución general para esta EDO lineal de segundo orden con coeficientes constantes es una combinación lineal de funciones exponenciales complejas o, equivalentemente, de funciones trigonométricas:
+\begin{equation}
+T(t) = A \cos(\omega t) + B \sin(\omega t)
+\end{equation}
+
+Para simplificar el análisis y centrarnos en los modos normales, podemos expresar la solución de forma compacta utilizando un desfase $\phi$:
+\begin{equation}
+T(t) = C \cos(\omega t + \phi)
+\end{equation}
+
+Donde:
+\begin{itemize}
+    \item $\omega$ representa la frecuencia angular de oscilación del modo correspondiente.
+    \item $C$ y $\phi$ son constantes que dependen de las condiciones iniciales de posición y velocidad de la cuerda. 
+\end{itemize}
+
+Dado que estamos modelizando un sistema físico conservativo (sin fricción), esta solución garantiza que cada punto de la cuerda realice un movimiento armónico simple con la misma frecuencia $\omega$, permitiendo que la forma general de la oscilación se mantenga constante en el tiempo.
+
+\subsection{Transformación a la Ecuación de Bessel}
+
+La parte temporal tiene la solución conocida $T(t) = \cos(\omega t + \phi)$. Para la parte espacial, realizamos el cambio de variable $z = L - y$ (donde $z$ es la distancia desde el extremo libre), lo que implica $d/dy = -d/dz$:
+\begin{equation}
+z \frac{d^2 Y}{dz^2} + \frac{dY}{dz} + \frac{\omega^2}{g} Y = 0
+\end{equation}
+
+Para identificar esta EDO como una de tipo Bessel, realizamos un segundo cambio de variable: $u = 2\omega \sqrt{\frac{z}{g}}$. Tras aplicar la regla de la cadena para las derivadas, la ecuación se transforma en la \textbf{ecuación de Bessel de orden cero}:
+\begin{equation}
+u^2 \frac{d^2 Y}{du^2} + u \frac{dY}{du} + u^2 Y = 0
+\end{equation}
+
+La solución general para esta ecuación es una combinación lineal de las funciones de Bessel de primera y segunda especie:
+\begin{equation}
+Y(u) = C_1 J_0(u) + C_2 Y_0(u)
+\end{equation}
+
+\subsection{Condiciones de Contorno y Modos Normales}
+
+Debido a la naturaleza física del problema, el desplazamiento $Y$ debe ser finito en el extremo libre ($z = 0$, lo que implica $u = 0$). Como la función $Y_0(u)$ diverge cuando $u \to 0$, debemos imponer que $C_2 = 0$. Por lo tanto, la solución espacial es:
+\begin{equation}
+Y(y) = C_1 J_0\left( 2\omega \sqrt{\frac{L-y}{g}} \right)
+\end{equation}
+
+Finalmente, aplicamos la condición de contorno en el punto de anclaje ($y = 0$), donde el desplazamiento es nulo: $x(0, t) = 0 \Rightarrow Y(0) = 0$. Esto nos da la condición para las frecuencias naturales de la cuerda:
+\begin{equation}
+J_0\left( 2\omega \sqrt{\frac{L}{g}} \right) = 0
+\end{equation}
+
+
+\section{Análisis de la Solución y Modos Normales}
+
+Una vez establecida la solución espacial $Y(u) = C_1 J_0(u)$, debemos aplicar las condiciones físicas que restringen los valores de la frecuencia angular $\omega$.
+
+\subsection{Los ceros de la función de Bessel y frecuencias naturales}
+La condición de contorno en el punto de anclaje ($y=0$, lo que equivale a $z=L$) exige que el desplazamiento sea nulo:
+\begin{equation}
+Y(y=0) = J_0\left( 2\omega \sqrt{\frac{L}{g}} \right) = 0
+\end{equation}
+
+Para que esta igualdad se cumpla, el argumento de la función debe coincidir con uno de los ceros de la función de Bessel de orden cero. Si denotamos por $\alpha_n$ al $n$-ésimo cero de $J_0$ (donde $\alpha_1 \approx 2.4048, \alpha_2 \approx 5.5201, \dots$), obtenemos las frecuencias naturales de vibración del sistema:
+\begin{equation}
+2\omega_n \sqrt{\frac{L}{g}} = \alpha_n \implies \omega_n = \frac{\alpha_n}{2} \sqrt{\frac{g}{L}}
+\end{equation}
+
+Cada valor de $\omega_n$ define un \textbf{modo normal de vibración}. A diferencia de una cuerda tensa convencional donde las frecuencias son múltiplos enteros (armónicos), aquí las frecuencias dependen de las raíces de $J_0$, lo que implica que no son armónicas entre sí.
+
+\subsection{Ecuación de movimiento completa}
+Combinando la solución temporal y la espacial para cada modo $n$, y aplicando el principio de superposición lineal, la solución general para el desplazamiento horizontal $x(y,t)$ es:
+\begin{equation}
+x(y,t) = \sum_{n=1}^{\infty} J_0\left( \alpha_n \sqrt{\frac{L-y}{L}} \right) \left[ A_n \cos(\frac{\alpha_n}{2} \sqrt\frac{g}{L} t +  \phi)) \right]
+\end{equation}
+
+\newpage
+
+\section{Ortogonalidad de las soluciones y determinación de los coeficientes}
+
+Para determinar los coeficientes $A_n$ a partir de las condiciones iniciales de la cuerda, utilizamos la propiedad de ortogonalidad de las funciones de Bessel. Consideramos que la configuración inicial de la cuerda en $t=0$ viene dada por una función $x(y,0) = f(y)$.
+
+\subsection{Propiedad de ortogonalidad}
+La condición de ortogonalidad para las funciones de Bessel de primer orden en un intervalo unitario se define como:
+\begin{equation}
+\int_{0}^{1} \xi J_{\nu}(\alpha_n \xi) J_{\nu}(\alpha_m \xi) d\xi = \begin{cases} 0 & n \neq m \\ \frac{1}{2} J_{\nu+1}^2(\alpha_n) & n = m \end{cases}
+\end{equation}
+
+\subsection{Cambio de variable y proyección}
+Partimos de la superposición de los modos normales en el instante inicial (asumiendo $\phi = 0$ para simplificar, según la condición de reposo inicial):
+\begin{equation}
+f(y) = \sum_{n=1}^{\infty} A_n J_0 \left( \alpha_n \sqrt{\frac{L-y}{L}} \right)
+\end{equation}
+
+Para aplicar la propiedad de ortogonalidad, realizamos el cambio de variable $\xi = \sqrt{\frac{L-y}{L}}$. Esto implica:
+\begin{itemize}
+    \item $y = L(1 - \xi^2)$
+    \item $dy = -2L\xi d\xi$
+    \item Límites de integración: si $y=0 \rightarrow \xi=1$; si $y=L \rightarrow \xi=0$
+\end{itemize}
+
+Multiplicando ambos lados por $\xi J_0(\alpha_m \xi)$ e integrando en el dominio transformado:
+\begin{equation}
+\int_{0}^{1} \xi f(L(1-\xi^2)) J_0(\alpha_m \xi) d\xi = \sum_{n=1}^{\infty} A_n \int_{0}^{1} \xi J_0(\alpha_n \xi) J_0(\alpha_m \xi) d\xi
+\end{equation}
+
+\subsection{Cálculo de $A_n$}
+Debido a la ortogonalidad, todos los términos del sumatorio donde $n \neq m$ se anulan. Aplicando el resultado para $n=m$:
+\begin{equation}
+\int_{0}^{1} \xi f(L(1-\xi^2)) J_0(\alpha_n \xi) d\xi = A_n \frac{1}{2} J_1^2(\alpha_n)
+\end{equation}
+
+Aislando el coeficiente y deshaciendo el cambio de variable para expresarlo en términos de $y$:
+\begin{equation}
+A_n = \frac{2}{J_1^2(\alpha_n)} \int_{0}^{1} \xi f(L(1-\xi^2)) J_0(\alpha_n \xi) d\xi
+\end{equation}
+
+Sustituyendo de nuevo $\xi = \sqrt{\frac{L-y}{L}}$ y $d\xi = \frac{-dy}{2L\sqrt{\frac{L-y}{L}}}$, obtenemos la expresión final para los coeficientes del desarrollo:
+\begin{equation}
+A_n = \frac{1}{L J_1^2(\alpha_n)} \int_{0}^{L} f(y) J_0 \left( \alpha_n \sqrt{\frac{L-y}{L}} \right) dy
+\end{equation}
+\subsection{Solución general con coeficientes determinados}
+
+Una vez calculada la expresión para los coeficientes $A_n$ mediante la propiedad de ortogonalidad, podemos escribir la solución completa para el desplazamiento horizontal $x(y,t)$ de la cuerda. Sustituyendo el valor de $A_n$ obtenido en la ecuación (38) y asumiendo que la cuerda parte del reposo ($\phi_n = 0$), la solución definitiva es:
+
+\begin{equation}
+    x(y,t) = \sum_{n=1}^{\infty} \left[ \frac{1}{L J_1^2(\alpha_n)} \int_{0}^{L} f(y') J_0 \left( \alpha_n \sqrt{\frac{L-y'}{L}} \right) dy' \right] J_0 \left( \alpha_n \sqrt{\frac{L-y}{L}} \right) \cos\left( \frac{\alpha_n}{2} \sqrt{\frac{g}{L}} t \right)
+\end{equation}
+
+Donde:
+\begin{itemize}
+    \item $f(y')$ representa la configuración o forma inicial de la cuerda en el instante $t=0$.
+    \item $\alpha_n$ son los ceros de la función de Bessel de orden cero $J_0$.
+    \item $J_1$ es la función de Bessel de primer orden.
+    \item El término entre corchetes representa la amplitud de cada modo normal, determinada por la proyección de la forma inicial sobre la base de funciones ortogonales del sistema.
+\end{itemize}
+
+\newpage
+
+\section{Implementación Práctica: Interpolación y Diferenciación Numérica}
+
+En situaciones reales, la configuración inicial de la cuerda $f(y)$ no suele conocerse como una función continua, sino como un conjunto discreto de puntos $(y_i, x_i)$ obtenidos, por ejemplo, mediante el procesamiento de una imagen o sensores de posición.
+
+\subsection{Interpolación mediante Polinomios de Lagrange}
+Para reconstruir una función continua $f(y)$ a partir de $N+1$ puntos de datos, empleamos la interpolación polinómica de Lagrange. El polinomio de grado $N$ viene dado por:
+\begin{equation}
+    P(y) = \sum_{i=0}^{N} x_i L_i(y)
+\end{equation}
+Donde $L_i(y)$ son los polinomios base de Lagrange:
+\begin{equation}
+    L_i(y) = \prod_{j=0, j \neq i}^{N} \frac{y - y_j}{y_i - y_j}
+\end{equation}
+
+Es importante notar que, para valores grandes de $N$, el uso de nodos equiespaciados puede conducir al fenómeno de Runge, donde aparecen errores muy significativos en los extremos del intervalo. Para mitigar esto en un contexto de ingeniería física, se recomienda el uso de nodos de Chebyshev o una aproximación por splines cúbicos si la precisión local es prioritaria.
+
+\subsection{Resolución Analítica mediante Relaciones de Recurrencia}
+Una vez obtenida la aproximación $f(y) \approx P(y)$, el cálculo de los coeficientes $A_n$ requiere resolver:
+\begin{equation}
+    I = \int_{0}^{L} P(y) J_0 \left( \alpha_n \sqrt{\frac{L-y}{L}} \right) dy
+\end{equation}
+
+Realizando el cambio de variable $\xi = \sqrt{\frac{L-y}{L}}$, la integral se transforma en:
+\begin{equation}
+    I = 2L \int_{0}^{1} \xi \tilde{P}(\xi) J_0(\alpha_n \xi) d\xi
+\end{equation}
+
+Para resolverla, aplicamos la \textbf{relación de recurrencia diferencial}: $\frac{d}{dz} [z^\nu J_\nu(z)] = z^\nu J_{\nu-1}(z)$. Para el caso base ($\nu=1$), sabemos que $\int z J_0(z) dz = z J_1(z)$. Si el polinomio es de mayor grado (ej. $\xi^2$), procedemos por partes:
+\begin{enumerate}
+    \item Identificamos $u = \xi^2$ y $dv = \xi J_0(\alpha_n \xi) d\xi$.
+    \item La primitiva es $v = \frac{\xi}{\alpha_n} J_1(\alpha_n \xi)$.
+    \item Resultando en:
+    \begin{equation}
+        \int \xi^3 J_0(\alpha_n \xi) d\xi = \frac{\xi^3}{\alpha_n} J_1(\alpha_n \xi) - \frac{2}{\alpha_n} \int \xi^2 J_1(\alpha_n \xi) d\xi
+    \end{equation}
+\end{enumerate}
+Este proceso reduce el grado del polinomio aumentando el orden de la función de Bessel ($J_1, J_2...$) hasta cerrar la solución.
+
+\subsection{Enfoque Computacional: Cuadraturas Numéricas}
+Desde un enfoque de ingeniería, el método más robusto es evitar el desarrollo analítico y aplicar una Cuadratura de Gauss-Legendre o Clenshaw-Curtis. Esto transforma la integral en una suma pesada sobre los puntos capturados:
+\begin{equation}
+    A_n \approx \frac{1}{L J_1^2(\alpha_n)} \sum_{k=1}^{M} w_k f(y_k) J_0 \left( \alpha_n \sqrt{\frac{L-y_k}{L}} \right)
+\end{equation}
+donde $w_k$ son los pesos de la cuadratura, permitiendo una resolución eficiente e independiente de la complejidad de la forma inicial $f(y)$.
+
+\newpage
+\section{Métodos numéricos. Simulaciones y análisis}
+Llegados a este punto del trabajo, es lógico indagar en los métodos numéricos necesarios para representar el movimiento tanto del sistema discreto de $n$ péndulos como de la cuerda continua. Para ello, emplearemos el programa de cálculo numérico MATLAB.
+    \subsection{Simulación del sistema discreto lineal}
+    Recuperando la ecuación de la Lagrangiana para el sistema de n péndulos acoplados para ángulos pequeños
+    (\equationautorefname{ 8}),
+    \[\mathcal{L} = \frac{1}{2} m l^2 \sum_{k=1}^n \left( \sum_{i=1}^k \dot{\theta}_i \right)^2 - \frac{1}{2} mgl \sum_{i=1}^n (n-i+1) \theta_i^2\]
+    aplicaremos la ecuación de Euler-Lagrange para obtener el sistema matricial.
+    
+    Cabe destacar que para una n pequeña, el sistema lineal se puede resolver con lápiz y papel, pero para n mayores es muy tedioso y se requieren métodos numéricos para invertir matrices y resolver el sistema (para n=3 hay que encontrar núcleos y raíces de polinomios característicos de matrices 6x6).
+        \subsubsection{Matriz de rigidez y matriz de masas}
+    Expandiendo el término de la derivada espacial de la ecuación ($\frac{\partial \mathcal{L}}{\partial \theta_i}$) generamos la matriz de rigidez. La energía potencial total es (\equationautorefname{ 4}):
+\[ U \approx \frac{1}{2} mgl \sum_{i=1}^{n} (n-i+1)\theta_i^2 \]
+Como no hay términos cruzados (como $\theta_i \theta_j$), la matriz es puramente diagonal. El coeficiente que acompaña a cada $\frac{1}{2}\theta_i^2$ es $mgl(n-i+1)$. Por tanto:
+    $$K_m = mgl \begin{pmatrix} n & 0 & \dots & 0 \\ 0 & n-1 & \dots & 0 \\ \vdots & \vdots & \ddots & \vdots \\ 0 & 0 & \dots & 1 \end{pmatrix}$$
+    Por otro lado, expandiendo el término de la derivada temporal de la ecuación ($\frac{d}{dt} \frac{\partial \mathcal{L}}{\partial \dot{\theta}_i}$) obtenemos la matriz de masas (refleja la inercia acoplada del sistema).
+La energía cinética total es (\equationautorefname{ 7}):
+\[ K = \frac{1}{2} m \sum_{k=1}^{n} v_k^2 = \frac{1}{2} ml^2 \sum_{k=1}^{n} \left( \sum_{i=1}^{k} \dot{\theta}_i \right)^2 \]
+Al expandir el cuadrado del sumatorio interno, los términos $\dot{\theta}_i \dot{\theta}_j$ aparecen múltiples veces. El elemento $M_{ij}$ de la matriz de masa representa cuántas veces sobrevive el producto $\dot{\theta}_i \dot{\theta}_j$ en el sumatorio total. Esto ocurre para todos los índices $k$ que sean mayores o iguales al máximo entre $i$ y $j$. Por lo tanto, $M_{ij} = ml^2(n - \max(i,j) + 1)$, resultando en:
+    \[
+M = ml^2 
+\begin{pmatrix} 
+n & n-1 & n-2 & \cdots & 1 \\ 
+n-1 & n-1 & n-2 & \cdots & 1 \\ 
+n-2 & n-2 & n-2 & \cdots & 1 \\ 
+\vdots & \vdots & \vdots & \ddots & \vdots \\ 
+1 & 1 & 1 & \cdots & 1 
+\end{pmatrix}
+\]
+Así pues, la ecuación Euler-Lagrange resulta en la siguiente expresión: $M \ddot{\theta} + K_m \theta = 0$, donde $\ddot{\theta}$ es el vector de aceleraciones angulares y $\theta$ el vector de ángulos.
+        \subsubsection{Resolución del sistema de EDOs. Método Runge-Kutta.}
+        Para que MATLAB pueda integrar el movimiento, es necesario primero despejar la aceleración tal que $\ddot{\theta} = -M^{-1} K \theta$ para cada instante de tiempo, es decir, resolver el sistema lineal. De este modo, obtenemos el vector $\boldsymbol{\ddot\theta(\theta(t))}$.
+
+        Posteriormente, definimos una función para el estado del sistema $y = [\theta; \dot{\theta}]$, reduciendo el sistema de 2º orden a uno de primer orden duplicando el número de ecuaciones mediante el cambio de variable $\omega_i=\dot\theta_i$ y $\dot\omega_i=\ddot\theta_i$. 
+    \[
+    \begin{bmatrix}
+        \dot{\theta}_1 \\ \vdots \\ \dot{\theta}_n \\ \hline \dot{\omega}_1 \\ \vdots \\ \dot{\omega}_n \end{bmatrix} = \left[ \begin{array}{c|c} \mathbf{0}_{n\times n} & \mathbf{I}_{n\times n} \\ \hline -\mathbf{M}^{-1}\mathbf{K} & \mathbf{0}_{n\times n} \end{array} \right] \begin{bmatrix} \theta_1 \\ \vdots \\ \theta_n \\ \hline \omega_1 \\ \vdots \\ \omega_n
+    \end{bmatrix}
+    \]
+
+        Finalmente, usamos el método de Runge-Kutta (que es en el que se basa ode45) para resolver las EDOs. Este algoritmo nos devuelve una matriz que tiene por filas la evolución del estado del sistema (posiciones y velocidades), es decir, el estado en cada diferencial de tiempo del intervalo configurado. De aquí extraemos la matriz de la evolución de las posiciones.
+
+        Para realizar la animación, sólo hace falta crear una gráfica animada actualizando la posición de cada masa en cada diferencial de tiempo a partir del ángulo mediante las relaciones $x_k = l \sum_{i=1}^k \sin \theta_i$ y $y_k = -l \sum_{i=1}^{k} \cos \theta_i$.
+
+        Es interesante comentar que, para conseguir que la simulación vaya a la misma velocidad que el tiempo real del sistema físico, es necesario introducir una herramienta de MATLAB llamada tic/toc, la cual permite calcular el tiempo real que tarda el procesamiento de gráficos y añadir una pausa variable en función de este tiempo para evitar aceleraciones.
+
+        \subsubsection{Modos normales}
+        Un modo normal de vibración es un patrón de movimiento en el que todas las partes de un sistema oscilan a la misma frecuencia y pasan por su posición de equilibrio exactamente al mismo tiempo. Cualquier movimiento que describa el sistema es una combinación lineal de estos modos. Dicho de otra forma, los modos normales forman un conjunto fundamental de soluciones del sistema.
+
+        Queremos encontrar soluciones donde todos los péndulos se muevan armónicamente a la misma frecuencia ($\omega$), es decir, soluciones del tipo $\theta(t) = v \cos(\omega t)$. Si derivamos dos veces, la aceleración es $\ddot{\theta}(t) = -\omega^2 v \cos(\omega t)$. Teníamos que $\ddot{\theta} = -M^{-1} K \theta$. Si sustituimos esto en nuestra ecuación definiendo la matriz $A=M^{-1} K$:$$\omega^2 v \cos(\omega t) = A v \cos(\omega t) $$Podemos eliminar el término del coseno (ya que no siempre es cero), lo que nos deja con la ecuación:$$A v = \omega^2 v$$ En álgebra lineal, esto es exactamente la definición de un problema de valores y vectores propios ($A x = \lambda x$), donde $\lambda = \omega^2$ (VAPs) son las frecuencias al cuadrado y $v$ (VEPs) son las formas de los modos.
+
+        Para n grandes, numéricamente, podemos encontrar estos valores y mostrar la animación de los modos normales. \textit{Apéndice 4}
+    
+        En un sistema no lineal, el concepto clásico de modo normal se rompe. En este caso, la frecuencia depende de la amplitud. Además, se destruye el principio de superposición, es decir, la combinación lineal de modos no es una solución del sistema. Los modos ya no son independientes; se hablan entre sí, se transfieren energía y se distorsionan mutuamente.
+
+        \begin{figure}[h]
+            \centering
+            \includegraphics[width=0.7\textwidth]{Modos Normales de Vibración n=6.png}
+            \caption{Modos normales para n=6}
+            \label{Modos normales}
+        \end{figure}
+        
+    \subsection{Simulación del sistema discreto no lineal}
+    A pesar de haber expuesto únicamente el caso discreto lineal porque era el necesario para realizar el paso al medio continuo de la cuerda sin complicar enormemente las expresiones, también se puede obtener el sistema discreto no lineal válido para cualquier ángulo sin aproximaciones. No existen métodos analíticos para resolverlo, pero numéricamente es factible.
+
+    La energía potencial del sistema ya la habíamos obtenido en la \equationautorefname{ 3}
+    \[U = -mgl \sum_{i=1}^n (n-i+1) \cos \theta_i\]
+    Por otro lado, la ecuación de la energía cinética sin aproximaciones es la siguiente:
+    \begin{equation}
+        K=\frac{1}{2}ml^2\sum_{i=1}^n \sum_{j=1}^n \min(i,j)\dot\theta_i\dot\theta_j\cos(\theta_i-\theta_j)
+    \end{equation}
+    Así pues, la expresión de la Lagrangiana resulta en:
+    \begin{equation}
+        \mathcal{L}=K-U=\frac{1}{2}ml^2\sum_{i=1}^n \sum_{j=1}^n \min(i,j)\dot\theta_i\dot\theta_j\cos(\theta_i-\theta_j)+mgl \sum_{i=1}^n (n-i+1) \cos \theta_i
+    \end{equation}
+    Ahora, aplicando la ecuación de Euler-Lagrange $\frac{d}{dt} \left( \frac{\partial L}{\partial \dot\theta_k} \right) - \frac{\partial L}{\partial \theta_k} = 0$ para cada ángulo (n grados de libertad) y reordenando los términos en forma matricial, resulta la ecuación siguiente:
+    \begin{equation}
+        M(\Theta) \ddot{\Theta} + C(\Theta, \dot{\Theta}) + G(\Theta) = 0
+    \end{equation}
+    donde $M(\Theta)$ es la matriz de masas, $C(\Theta, \dot{\Theta})$ es el vector que contiene las fuerzas centrífugas y de Coriolis y $G(\Theta)$ es el vector de fuerzas gravitacionales.
+
+    Las expresiones de sus elementos son las siguientes: $M_{ij}(\Theta) = m l^2 (n-\max(i,j)+1) \cos(\theta_i - \theta_j)$\\$C_i(\Theta, \dot{\Theta}) = m l^2 \sum_{j=1}^n (n-\max(i,j)+1) \sin(\theta_i - \theta_j) \dot{\theta}_j^2$\quad$G_i(\Theta) = m g l (n - i + 1) \sin\theta_i$
+
+    El siguiente paso es aislar las aceleraciones numéricamente $ \ddot{\Theta}=M(\Theta)^{-1}(-C(\Theta, \dot{\Theta}) - G(\Theta))$ y, posteriormente, repetimos los mismos pasos que en el caso lineal para terminar la simulación. Una diferencia entre el caso lineal y el no lineal es que el segundo es más rígido, es decir, contiene variables que evolucionan lentamente y otras que oscilan rápidamente a la vez. En esta situación, el solucionador ode15s es más eficiente que el ode45 porque usa métodos como la \textit{Backward Differentiation Formula} que permiten establecer pasos más reducidos de tiempo.
+    \subsection{Simulación del sistema continuo}
+    
+    \underline{Bloque 1: Parámetros Físicos y Configuración Inicial}
+
+    Los parámetros físicos son la gravedad ($g = 9.81$) y la longitud de la cuerda.
+
+    \begin{itemize}
+         \item \texttt{f\_inicial}: Define la forma de la cuerda en el instante $t=0$ mediante una función explícita continua. Esta función debe cumplir que en el punto superior (y=0) sea cero (porque la cuerda está fijada) y no debe tener una pendiente pronunciada (sino la aproximación de ángulos pequeños no se cumple).
+    
+        \item \texttt{v\_inicial}: Define la velocidad inicial de cada punto de la cuerda mediante una función de la posición vertical continua.
+    \end{itemize}
+    
+    \underline{Bloque 2: Parámetros Numéricos}
+    \begin{itemize}
+      \item \texttt{N\_modos}: define la cantidad de armónicos (modos normales) de la función de Bessel para aproximar el movimiento. A mayor número, mayor precisión en los detalles rápidos.
+     \item \texttt{N\_cc}: Número de nodos para resolver las integrales matemáticas.
+    \end{itemize}
+
+    \underline{Bloque 3: Cálculo de Raíces de Bessel y Frecuencias}
+
+    Para que la cuerda esté fija en el techo, la solución matemática exige encontrar dónde la función de Bessel $J_0(z)$ se hace cero (las raíces $\alpha_n$).
+
+    El bucle \texttt{for} usa la función \texttt{fzero} para buscar numéricamente estas raíces ($\alpha_n$) y luego calcula la frecuencia angular $\omega_n$ de cada modo usando la expresión ya encontrada:
+    \[
+    \omega_n = \frac{\alpha_n}{2}\sqrt{\frac{g}{L}}
+    \]
+    
+    \underline{Bloque 4: Cuadratura de Clenshaw--Curtis}
+
+    Llama a la función auxiliar del final para obtener los nodos (\texttt{y\_cc}) y los pesos (\texttt{w\_cc}).
+
+    Este es un método de integración numérica avanzado. En lugar de espaciar los puntos de forma equitativa (como la regla del trapecio), los concentra en los extremos del intervalo usando una distribución basada en cosenos (nodos de Chebyshev). Esto evita errores numéricos graves conocidos como el fenómeno de Runge.
+
+    \underline{Bloque 5: Cálculo de los Coeficientes $A_n$ y $B_n$ (Análisis de Fourier--Bessel)}
+
+    Cualquier estado inicial se puede escribir como una combinación lineal de modos:
+    \[
+    f(y)=\sum A_n J_0\left(\alpha_n \sqrt{\frac{L-y}{L}}\right)
+    \]
+    Para hallar $A_n$ (amplitud de posición) y $B_n$ (amplitud de velocidad), el código calcula una integral (un producto escalar) para cada modo $n$.
+
+    \begin{itemize}
+     \item \texttt{J0\_kernel}: Es la forma del modo $n$ a lo largo de la cuerda.
+    
+     \item \texttt{denominador}: Es la constante de normalización debida a la ortogonalidad de las funciones de Bessel.
+    
+     \item \texttt{sum(w\_cc .* f\_nodos .* J0\_kernel)}: Realiza la integral mediante una suma pesada usando los pesos de Clenshaw--Curtis.
+    \end{itemize}
+
+    \underline{Bloque 6: Evaluación y Bucle de Animación}
+
+    Para optimizar el código, precalculamos una matriz que contiene la forma espacial de todos los modos.
+
+    Dentro del bucle temporal se realizan los siguientes pasos:
+    \begin{itemize}
+        \item \textbf{Evolución temporal:} Multiplica cada coeficiente por su respectivo $\cos(\omega_n t)$ y $\sin(\omega_n t)$.
+    
+        \item \textbf{Reconstrucción:} Multiplica la matriz de modos por el vector temporal. Esto realiza la suma de todos los armónicos instantáneamente mediante multiplicación matricial.
+    
+    \item \textbf{Gráfica:} Dibuja la cuerda en la posición actual. El signo negativo en \texttt{-y\_vis} se usa para que el gráfico apunte hacia abajo (ya que la cuerda cuelga del techo, $y=0$). Creamos el bucle de animación con el comando \texttt{drawnow} que actualiza la gráfica en cada instante.
+    \end{itemize}
+
+    \subsection{Error numérico. Sensibilidad a CI.}
+    Toda simulación numérica conlleva un error numérico debido a la precisión finita (aunque elevada) de cualquier ordenador. A este error, se le añade la tolerancia asignada a los métodos numéricos de integración numérica (Clenshaw-Curtis) y de resolución de sistemas de EDOs (Runge-Kutta). Sin embargo, aún se pueden conseguir de forma razonable precisiones de 1e-8.
+
+    El caso discreto para ángulos pequeños, al ser lineal, es fácilmente predecible y numéricamente estable. Pequeñas variaciones de las condiciones iniciales dan lugar a movimientos de comportamiento similar. No obstante, no sucede lo mismo con el caso discreto para cualquier ángulo. Cuando el ángulo aumenta, es decir, cuando la energía aumenta, el sistema a resolver es altamente no lineal, por lo que se vuelve extremadamente sensible a las condiciones iniciales. Esto significa que variaciones infinitesimales en estas dan lugar a trayectorias completamente distintas. En este caso, se dice que el sistema es caótico porque no se puede predecir su evolución con precisión. Efectivamente, podemos observar el error numérico existente configurando la posición inicial de los péndulos en los puntos de equilibrio inestable (verticalmente hacia arriba), ya que en esta situación, el conjunto debería quedarse quieto, pero el error numérico hace que caiga.
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.6\linewidth]{3 péndulos sim..jpg}
+    \caption{Posición al cabo de tres segundos de tres péndulos múltiples idénticos con posiciones iniciales modificadas con una diferencia de 1e-8. Se observa que esta pequeña perturbación conduce a trayectorias radicalmente distintas en sólo tres segundos.}
+    \label{fig:péndulos sim.}
+\end{figure}
+
+    En cuanto al caso continuo, al proceder del sistema lineal y al estar gobernado por una EDP lineal resultante de la aproximación de ángulos pequeños, también es poco sensible a las condiciones iniciales. Aún así, se produce un mayor error numérico porque es necesario encontrar las raíces de la función de Bessel de primera especie y orden cero y proyectar mediante integración numérica la función posición inicial. Además, se puede regular la precisión aumentando la cantidad de modos normales de la función de Bessel, aunque se debe buscar el equilibrio: las oscilaciones de cada modo son más intensas, y si se aumentan los modos se tiene que aumentar también la cantidad de nodos de Chebyshev para capturar los detalles de los modos y evitar errores mayores (\textit{aliasing} numérico).
+
+    \subsubsection{Péndulo doble. Espacio de fases y sección de Poincaré.}
+    Podemos profundizar en el estudio de la teoría del caos de un péndulo múltiple (sistema no lineal) de forma intuitiva limitándonos al caso de dos péndulos, el cual nos va a permitir observar el espacio de fases 3D y analizar el comportamiento impredecible de sus trayectorias en fución de la energía.
+
+    Aunque hemos comentado que el sistema no lineal és altamente caótico, se pueden observar grados de orden dentro del caos. Cuando fijamos un valor concreto de la energía total del sistema, hay trayectorias más propensas al caos y otras que siguen movimientos de frecuencia predecible en función de las condiciones iniciales (coexistencia en el espacio de fases). Si se distribuye la energía de manera que los dos péndulos se muevan en fase, el sistema se comportará de forma regular y periódica. En cambio, si se deja caer el primer péndulo desde $90^\circ$ mientras el segundo está quieto, la energía empieza a transferirse de forma violenta y asimétrica entre ambos. Además, si la energía total del sistema aumenta, también aumenta la cantidad de trayectorias caóticas.
+
+    Estos fenomenos quedan recogidos en el Teorema de KAM (Kolmogorov-Arnold-Moser), que establece que si a un sistema dinámico perfectamente ordenado y predecible (sistema integrable, cuyas órbitas forman trayectorias cerradas en forma de "donut" llamadas toros) se le aplica una perturbación pequeña, el sistema no cae inmediatamente en el caos absoluto, sino que la mayoría de estas órbitas estables sobreviven simplemente deformándose. La clave de esta estabilidad depende de la relación entre las frecuencias del sistema: aquellas órbitas con frecuencias fuertemente irracionales (que no entran en sincronía periódica) repelen las perturbaciones y preservan su estructura ordenada para siempre, mientras que aquellas con frecuencias racionales o resonantes se destruyen, abriendo paso a regiones localizadas de comportamiento caótico.
+
+    Para mostrar lo expuesto, moldearemos el espacio de fases del sistema numéricamente y usaremos la herramienta de la sección de Poincaré. El espacio de fases es un espacio geométrico donde cada punto representa un estado completo del sistema. En el caso del péndulo doble, forma un hiperespacio de 4D $(\theta_1, \theta_2, \omega_1, \omega_2)$, aunque como la energía total se conserva (es un sistema Hamiltoniano), las trayectorias quedan atrapadas en las superfícies de nivel 3D de cada valor energético. Trazando una órbita en este espacio, se puede observar las estructuras llamadas ``toros de KAM'' y, a la vez, cómo desaparecen cuando la energía aumenta.
+
+\begin{figure}[htbp]
+    \centering
+    % ---- PRIMERA SUBFIGURA ----
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{Toro KAM.png}
+        \caption{$\theta_{1,0}=30, \theta_{2,0}=\omega_{1,0}=\omega_{2,0}=0$. Toro de KAM}
+        \label{fig:sub_primera}
+    \end{subfigure}
+    \hfill % <- Crea un espacio horizontal elástico entre las dos imágenes
+    % ---- SEGUNDA SUBFIGURA ----
+    \begin{subfigure}[b]{0.45\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{3d desorden.png}
+        \caption{$\theta_{1,0}=120, \theta_{2,0}=\omega_{1,0}=\omega_{2,0}=0$. Caos}
+        \label{fig:sub_segunda}
+    \end{subfigure}
+    
+    % ---- TÍTULO PRINCIPAL DE TODA LA FIGURA ----
+    \caption{Comparación entre espacios de fase con energías distintas}
+    \label{fig:figura_doble}
+\end{figure}
+
+    Para analizar mejor el caos de estas órbitas (y poder hacerlo en dimensiones superiores) se usa la sección de Poincaré, que consiste en tomar un plano paralelo a una de las variables del espacio de fases, por ejempo el plano $\theta_1=0$ y graficar los puntos en los cuales la trayectoria intersecta este plano. Además, imponemos que solo se registren los puntos con $\omega_1 > 0$ para obtener más claridad. Físicamente, significa dibujar un punto en la pantalla cuando el primer péndulo pase exactamente por la vertical apuntando hacia abajo, y además se esté moviendo hacia la derecha. Esto nos permite tener una visualización en 2D y observar las islas de estabilidad.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1\linewidth]{Secciones de Poincaré múltiples.png}
+    \caption{Secciones de Poincaré para distintos niveles energéticos. Cada gráfico está compuesto por las secciones la Poincaré de varias trayectorias diferentes (cada una il·lustrada con un color distinto) pertenecientes al mismo nivel de energía.}
+    \label{fig:placeholder}
+\end{figure}
+
+    Observamos que para una misma energía del sistema hay trayectorias predecibles y otras caóticas como hemos descrito anteriormente, y que cuanta más energia el sistema se vuelve completamente caótico. Este límite entre orden y caos queda determinado por la separatriz entre las órbitas que oscilan y las que pueden rotar.
+
+\newpage
+
+\section{Análisis del sistema discreto no lineal}
+
+Antes de analizar los puntos de equilibrio, se plantean las relaciones geométricas y la energía potencial total del sistema de péndulos:
+\begin{equation}
+y = l \cos\theta, \quad \dot{y} = -l \sin\theta \dot{\theta}
+\end{equation}
+\begin{equation}
+x = l \sin\theta, \quad \dot{x} = l \cos\theta \dot{\theta}
+\end{equation}
+
+La energía potencial de la masa $k$-ésima es:
+\begin{equation}
+U_k = -m g y_k = -m g l \sum_{i=1}^k \cos\theta_i
+\end{equation}
+
+Sumando para todo el sistema se obtiene la energía potencial total $U$:
+\begin{equation}
+U = \sum_{k=1}^n U_k = -m g l \sum_{k=1}^n \sum_{i=1}^k \cos\theta_i
+\end{equation}
+\begin{equation}
+U = -m g l \sum_{i=1}^n (n-i+1) \cos\theta_i
+\end{equation}
+
+\subsection{Puntos de Equilibrio (PEQs)}
+Está en equilibrio si $\frac{\partial U}{\partial \theta_j} = 0$ y $\dot{v} = 0$, por lo que si $F_g = \nabla U$, en estas condiciones no tiene ninguna velocidad ni aceleración, por lo que se queda quieto.
+
+Calculando la derivada de la energía potencial:
+\begin{equation}
+\frac{\partial U}{\partial \theta_j} = m g l (n-j+1) \sin\theta_j \implies \sin\theta_j = 0 \implies \begin{cases} \theta = 0 \\ \theta = \pi \end{cases}
+\end{equation}
+
+Cada péndulo puede elegir de entre 2 estados, por lo que hay un total de:
+\begin{equation}
+\underbrace{2 \cdot 2 \cdot 2 \dots}_{n \text{ veces}} = 2^n \text{ PEQs}
+\end{equation}
+
+El equilibrio trivial (todos los ángulos en cero) se expresa como:
+\begin{equation}
+\Theta_0^* = \begin{pmatrix} 0 \\ 0 \\ \vdots \\ 0 \end{pmatrix}
+\end{equation}
+
+\subsection{Estabilidad}
+Para estudiar la estabilidad evaluamos los elementos de la matriz Hessiana $H_{jk}$:
+\begin{equation}
+H_{jk} = \frac{\partial^2 V}{\partial \theta_j \partial \theta_k} \implies \frac{\partial [m g l (n-j+1) \sin\theta_j]}{\partial \theta_k} \implies \begin{cases} = 0 & k \neq j \\ = m g l (n-j+1) \cos\theta_j & k = j \end{cases}
+\end{equation}
+
+La matriz Hessiana general $H$ resulta:
+\begin{equation}
+H = \begin{pmatrix} 
+m g l n \cos\theta_1 & 0 & 0 & \dots & 0 \\ 
+0 & m g l (n-1) \cos\theta_2 & 0 & \dots & 0 \\ 
+\vdots & \vdots & \ddots & \ddots & \vdots \\ 
+0 & 0 & \dots & 0 & m g l \cos\theta_n 
+\end{pmatrix}
+\end{equation}
+
+La matriz es diagonal, por lo que los vap (valores propios) son los propios elementos de la diagonal:
+
+\begin{itemize}
+    \item \textbf{Mínimo} ($\theta_1 = \theta_2 = \dots = \theta_n = 0$): $\implies$ PEQ estable (todos los vap $\ge 0$) $\rightarrow$ atractor.
+    \item \textbf{Máximo} ($\theta_1 = \theta_2 = \dots = \theta_n = \pi$): $\implies$ PEQ inestable (todos los vap $\le 0$) $\rightarrow$ repulsor.
+    \item \textbf{Punto de silla} ($\theta_j = \dots = \theta_k = 0$, $\theta_i = \dots = \theta_l = \pi$ con al menos uno en cada grupo): $\implies$ PEQ inestable no repulsor (hay $2^n - 2$).
+\end{itemize}
+
+\section*{Fuentes}
+
+\textbf{Funciones de Bessel – UPV/EHU \\
+}Universidad del País Vasco. (s.f.). Funciones de Bessel.\\
+http://www.sc.ehu.es/sbweb/fisica3/especial/bessel/bessel.html
+
+\textbf{Ecuaciones diferenciales en MATLAB – MathWorks\\
+}MathWorks. (s.f.). Differential equations.\\
+https://es.mathworks.com/help/matlab/math/differential-equations.html
+
+\textbf{Métodos de Runge–Kutta – AcademiaLab\\
+}AcademiaLab. (s.f.). Métodos de Runge–Kutta.\\
+https://academia-lab.com/enciclopedia/metodos-de-runge-kutta/
+\newpage
+\appendix
+\section{Código 1: Simulación discreta para ángulos pequeños (sistema lineal)}
+\begin{lstlisting}[language=Matlab]
+%% Caso discreto para ángulos pequeños
+close all;
+% PARÁMETROS FÍSICOS
+n = 20;             % Número de péndulos
+L = 1;              % Longitud total (m)
+M_total = 20;      % Masa total (kg)
+g = 9.81;           % Gravedad (m/s^2)
+
+l = L/n;            % Longitud de cada segmento
+m = M_total/n;      % Masa de cada partícula
+
+% 1. CONSTRUCCIÓN DE MATRICES (M y K)
+K = zeros(n,n);
+M = zeros(n,n);
+for i = 1:n
+    K(i,i) = m * g * l * (n - i + 1); 
+    for j = 1:n
+        M(i,j) = m * l^2 * (n - max(i,j) + 1);
+    end
+end
+
+% 2. CONFIGURACIÓN DE LA SIMULACIÓN
+tspan = 0:0.05:20;  % Tiempo de 0 a 30s con pasos de 0.05s
+theta0 = [0.17*ones(n,1)]; % Posiciones iniciales
+omega0 = [zeros(n,1)]; %Velocidades iniciales
+
+y0 = [theta0; omega0];    % Estado inicial [ángulos; velocidades]
+
+% Definición del sistema de EDOs: y' = [velocidades; aceleraciones]
+sistema = @(t, y) [y(n+1:end); -M \ (K * y(1:n))];
+
+% Resolver las ecuaciones
+[t, y_out] = ode45(sistema, tspan, y0);
+thetas = y_out(:, 1:n);
+
+
+%% VIDEO
+opcion_video = questdlg('¿Deseas guardar la animación en un archivo de video MP4?', ...
+	'Guardar Video', ...
+	'Sí','No','No'); % 'No' es la opción por defecto
+
+guardar_video = strcmp(opcion_video, 'Sí');
+
+if guardar_video
+    nombre_archivo = sprintf('Sistema_Lineal_n%d.mp4', n);
+    v = VideoWriter(nombre_archivo, 'MPEG-4');
+    v.FrameRate = (size(tspan,2)-1)/tspan(end); % fotogramas por segundo
+    v.Quality = 95;   % Alta calidad de compresión
+    open(v);
+    disp(['Grabando video... El archivo se guardará como: ', nombre_archivo]);
+end
+%%
+
+% 3. ANIMACIÓN
+figure('Color', 'w');
+grid on;
+hold on;
+axis equal;
+% Ajustar los límites del gráfico
+xlim([-L*0.6, L*0.6]); 
+ylim([-L*1.1, L*0.1]);
+xlabel('X (m)'); ylabel('Y (m)');
+
+
+% Crear el objeto gráfico de la cuerda (línea con círculos)
+hCuerda = plot(0, 0, '-or', 'LineWidth', 2, 'MarkerFaceColor', 'r');
+
+% Bucle de frames para el movimiento
+for k = 1:length(t)
+    tk=tspan(k);
+    title(sprintf('Simulación del sistema lineal (n =%5.0f)\nt = %5.2f s',n,tk));
+    tic;
+    % Calcular posiciones cartesianas (x, y) a partir de los ángulos
+    % x = l * sin(theta1) + l * sin(theta2) ...
+    current_thetas = thetas(k, :);
+    posX = [0, cumsum(l * sin(current_thetas))];
+    posY = [0, cumsum(-l * cos(current_thetas))];
+    
+    % Actualizar datos del gráfico
+    set(hCuerda, 'XData', posX, 'YData', posY);
+    
+    % Forzar dibujado y pequeña pausa (que depende del tiempo de procesado) para velocidad real
+    drawnow;
+
+    % Captura el frame actual de la figura
+    if guardar_video
+        frame = getframe(gcf);
+        writeVideo(v, frame);
+    end
+    tproces=toc;
+    pause(max(0,0.05-tproces)); 
+end
+
+if guardar_video
+    close(v);
+    disp('¡Video guardado y exportado con éxito!');
+end
+\end{lstlisting}
+
+\section{Código 2: Simulación discreta (sistema no lineal)}
+
+\begin{lstlisting}
+    %% Caso_discreto_no_lineal
+close all;
+    % --- Configuración del Sistema ---
+    n = 20;             % Número de péndulos
+    L_total = 1.0;      % Longitud total (metros)
+    M_total = 20.0;      % Masa total (kg)
+    g = 9.81;           
+    
+    l = L_total / n;
+    m = M_total / n;
+    
+    % --- Condiciones Iniciales ---
+
+    % Ángulos iniciales: theta_i_0 en radianes
+    % Ejemplos: una curva suave inicial (senoidal) 0.5 * sin(linspace(0, pi/2, n))'; 
+    %theta0=zeros(n,1); theta0(1) = deg2rad(45); % Solo el primero a 45 grados
+
+    theta0 = deg2rad(90)*ones(n, 1);% Todos en 90º
+    omega0 = zeros(n, 1); % Todas en 0 s-1
+    z0 = [theta0; omega0];
+    
+    % --- Simulación ---
+    tspan = 0:0.05:20; % Pasos de tiempo fijos para la animación
+    opts = odeset('RelTol', 1e-6, 'AbsTol', 1e-8);
+    % El sistema está programado en una función aparte.
+    [t, z] = ode45(@(t, z) sistema_derivadas(t, z, n, l, m, g), tspan, z0, opts);
+    
+    %--- Vídeo ---
+    opcion_video = questdlg('¿Deseas guardar la animación en un archivo de video MP4?', ...
+	'Guardar Video', ...
+	'Sí','No','No'); % 'No' es la opción por defecto
+
+    guardar_video = strcmp(opcion_video, 'Sí');
+    
+    if guardar_video
+    nombre_archivo = sprintf('Sistema__No_Lineal_n%d.mp4', n);
+    v = VideoWriter(nombre_archivo, 'MPEG-4');
+    v.FrameRate = (size(tspan,2)-1)/tspan(end); % fotogramas por segundo
+    v.Quality = 95;   % Alta calidad de compresión
+    open(v);
+    disp(['Grabando video... El archivo se guardará como: ', nombre_archivo]);
+    end
+
+    % --- Animación ---
+    figure('Color', 'w', 'Name', sprintf('Simulación n=%5.0f',n));
+    h_plot = plot(0, 0, '-o', 'LineWidth', 2, 'MarkerFaceColor', 'r');
+    grid on;
+    axis equal;
+    % Ajustar ejes según longitud total
+    limit = L_total * 1.1;
+    axis([-limit/2, limit/2, -limit, 0.2]);
+    xlabel('X (m)'); ylabel('Y (m)');
+    
+    for k = 1:length(t)
+        tic;
+        % Extraer ángulos en el instante k
+        thetas = z(k, 1:n);
+        
+        % Calcular posiciones cartesianas de cada masa (sumatoria acumulada)
+        x = [0; cumsum(l * sin(thetas'))];
+        y = [0; cumsum(-l * cos(thetas'))];
+        
+        % Actualizar gráfico
+        set(h_plot, 'XData', x, 'YData', y);
+        title(sprintf('Simulación del sistema no lineal\nTiempo: %.2f s', t(k)));
+        drawnow;
+
+        if guardar_video
+        frame = getframe(gcf);
+        writeVideo(v, frame);
+        end
+
+        tproces=toc;
+        pause(max(0,0.05-tproces));
+    end
+
+    if guardar_video
+    close(v);
+    disp('¡Video guardado y exportado con éxito!');
+    end
+
+%% Definimos el sistema en una función aparte
+function dzdt = sistema_derivadas(~, z, n, l, m, g)
+    theta = z(1:n);
+    omega = z(n+1:end);
+    
+    M_mat = zeros(n, n);
+    F = zeros(n, 1);
+    
+    % Llenado de matrices basado en Euler-Lagrange
+    for m_idx = 1:n
+        % Fuerza restauradora de la gravedad
+        F(m_idx) = -m * g * l * (n - m_idx + 1) * sin(theta(m_idx));
+        
+        for j = 1:n
+            % Coeficiente de inercia acoplada
+            % Representa la masa total que cuelga por debajo de los nodos m y j
+            A_mj = (n - max(m_idx, j) + 1) * m * l^2;
+            
+            % Matriz de Masa: M(theta) * ddot{theta}
+            M_mat(m_idx, j) = A_mj * cos(theta(m_idx) - theta(j));
+            
+            % Términos centrífugos: A_mj * dot{theta}^2 * sin(theta_m - theta_j)
+            if m_idx ~= j
+                F(m_idx) = F(m_idx) - A_mj * omega(j)^2 * sin(theta(m_idx) - theta(j));
+            end
+        end
+    end
+    
+    % Resolver sistema lineal para aceleraciones
+    alpha = M_mat \ F;
+    dzdt = [omega; alpha];
+end
+\end{lstlisting}
+
+\section{Código 3: Simulación continua (funciones de Bessel)}
+
+\begin{lstlisting}
+    %% Caso continuo (ángulos pequeños)
+    % =====================================================================
+    % PARAMETROS FÍSICOS
+    % =====================================================================
+    clear vars;
+    clc;
+    close all;
+    g_grav = 9.81;  % Aceleración de la gravedad (m/s^2)
+    L = 1.0;        % Longitud de la cuerda (m)
+    
+    % =====================================================================
+    % CONFIGURACIÓN DE LAS CONDICIONES INICIALES
+    % =====================================================================
+    % f(y): Posición inicial. Ejemplo: Cuerda desplazada en el centro (tipo pulso)
+    f_inicial = @(y) 0.01 * exp(-15 * (y - L/2).^2); 
+    
+    % g(y): Velocidad inicial. Ejemplo: Perfil de velocidad tras un impacto: -0.2 * (y / L);
+    v_inicial = @(y) zeros(size(y));  
+    
+    % =====================================================================
+    % PARÁMETROS NUMÉRICOS
+    % =====================================================================
+    N_modos = 25;       % Mayor número de modos para capturar transitorios complejos
+    N_cc = 64;          % Número de intervalos de Chebyshev (debe ser par)
+    N_visual = 200;     % Puntos para la renderización de la cuerda
+    t_max = 20;          % Tiempo total de simulación (s)
+    dt = 0.05;         % Paso de tiempo de la animación (s)
+    
+    y_vis = linspace(0, L, N_visual);
+    t = 0:dt:t_max;
+    
+    % =====================================================================
+    % 1. CÁLCULO DE RAÍCES DE BESSEL (alpha_n) Y FRECUENCIAS (omega_n)
+    % =====================================================================
+    alpha = zeros(N_modos, 1);
+    omega = zeros(N_modos, 1);
+    for n = 1:N_modos
+        estimacion = pi * (n - 0.25);
+        alpha(n) = fzero(@(z) besselj(0, z), estimacion);
+        omega(n) = (alpha(n) / 2) * sqrt(g_grav / L);
+    end
+    
+    % =====================================================================
+    % 2. OBTENCIÓN DE NODOS Y PESOS DE CLENSHAW-CURTIS
+    % =====================================================================
+    [y_cc, w_cc] = pesos_clenshaw_curtis(N_cc, L);
+    
+    % =====================================================================
+    % 3. CÁLCULO DE COEFICIENTES An Y Bn USANDO CUADRATURA
+    % =====================================================================
+    A = zeros(N_modos, 1);
+    B = zeros(N_modos, 1);
+    
+    % Evaluamos las funciones iniciales en los nodos de Chebyshev
+    f_nodos = f_inicial(y_cc);
+    v_nodos = v_inicial(y_cc);
+    
+    % Asegurar que sean vectores columna para evitar conflictos de dimensiones
+    f_nodos = f_nodos(:);
+    v_nodos = v_nodos(:);
+    w_cc = w_cc(:);
+    y_cc = y_cc(:);
+    
+    for n = 1:N_modos
+        % Kernel espacial de Bessel para el modo n
+        J0_kernel = besselj(0, alpha(n) * sqrt((L - y_cc) / L));
+        
+        % Denominador común por ortogonalidad
+        denominador = L * (besselj(1, alpha(n)))^2;
+        
+        % Integración por Clenshaw-Curtis (Suma pesada / producto escalar)
+        integral_A = sum(w_cc .* f_nodos .* J0_kernel);
+        integral_B = sum(w_cc .* v_nodos .* J0_kernel);
+        
+        % Asignación de coeficientes espectrales
+        A(n) = integral_A / denominador;
+        B(n) = integral_B / (omega(n) * denominador);
+    end
+    
+    % =====================================================================
+    % VÍDEO
+    % =====================================================================
+    opcion_video = questdlg('¿Deseas guardar la animación en un archivo de video MP4?', ...
+	'Guardar Video', ...
+	'Sí','No','No'); % 'No' es la opción por defecto
+
+    guardar_video = strcmp(opcion_video, 'Sí');
+    
+    if guardar_video
+    nombre_archivo = sprintf('Sistema_Continuo.mp4');
+    v = VideoWriter(nombre_archivo, 'MPEG-4');
+    v.FrameRate = 1/dt; % fotogramas por segundo
+    v.Quality = 95;   % Alta calidad de compresión
+    open(v);
+    disp(['Grabando video... El archivo se guardará como: ', nombre_archivo]);
+    end
+    
+    % =====================================================================
+    % 4. EVALUACIÓN DE LA SOLUCIÓN Y BUCLE DE ANIMACIÓN
+    % =====================================================================
+    figure('Color', [1 1 1], 'Position', [200, 100, 550, 650]);
+    
+    % Precalculamos la matriz espacial de modos para acelerar el bucle
+    Modos_Matriz = zeros(N_visual, N_modos);
+    for n = 1:N_modos
+        Modos_Matriz(:, n) = besselj(0, alpha(n) * sqrt((L - y_vis) / L));
+    end
+    
+    for k = 1:length(t)
+        tk = t(k);
+        tic;
+        % Combinación lineal de las soluciones temporales
+        temp_A = A .* cos(omega * tk);
+        temp_B = B .* sin(omega * tk);
+        componente_temporal = temp_A + temp_B;
+        
+        % Multiplicación matricial para obtener x(y) en el instante t_k
+        x_yt = Modos_Matriz * componente_temporal;
+        
+        % Gráfica
+        plot(x_yt, -y_vis, 'Color', [0, 0.4470, 0.7410], 'LineWidth', 2.5);
+        hold on;
+        plot(0, 0, 'ks', 'MarkerFaceColor', [0.6350, 0.0780, 0.1840], 'MarkerSize', 8); % Soporte
+        hold off;
+        
+        % Estética del gráfico
+        grid on;
+        xlim([-0.25, 0.25]);
+        ylim([-L - 0.1, 0.1]);
+        xlabel('Desplazamiento Horizontal x [m]');
+        ylabel('Longitud de la Cuerda y [m] (0 = Techo)');
+        title(sprintf('Cuerda Continua\nt = %.2f s', tk));
+        
+        drawnow limitrate;
+
+        if guardar_video
+        frame = getframe(gcf);
+        writeVideo(v, frame);
+        end
+
+        t_p=toc;
+        pause(dt-t_p);
+    end
+
+if guardar_video
+    close(v);
+    disp('¡Video guardado y exportado con éxito!');
+end
+
+% =========================================================================
+% FUNCIÓN AUXILIAR: Cuadratura de Clenshaw-Curtis
+% =========================================================================
+function [y_cc, w_cc] = pesos_clenshaw_curtis(N, L)
+    % Forzar a que N sea par
+    if mod(N, 2) ~= 0, N = N + 1; end
+    
+    % 1. Nodos de Chebyshev en [-1, 1]
+    theta = pi * (0:N)' / N;
+    x_cheb = cos(theta);
+    
+    % Mapeo de nodos al intervalo físico de la cuerda [0, L]
+    y_cc = (L / 2) * (x_cheb + 1);
+    
+    % 2. Cálculo directo de los pesos estándar en [-1, 1]
+    w_std = zeros(N + 1, 1);
+    for i = 0:N
+        sum_terms = 0;
+        for j = 1:(N/2 - 1)
+            sum_terms = sum_terms + (2 / (1 - 4*j^2)) * cos(2*j*i*pi / N);
+        end
+        % Añadir los términos extremos de la sumatoria analítica
+        val_izq = 1;
+        val_der = cos(i*pi) / (1 - N^2);
+        
+        w_std(i+1) = (2 / N) * (0.5 * val_izq + sum_terms + 0.5 * val_der);
+    end
+    
+    % Ajustar extremos del intervalo
+    w_std(1) = w_std(1) / 2;
+    w_std(end) = w_std(end) / 2;
+    
+    % Escalar pesos al tamaño del dominio [0, L]
+    w_cc = w_std * (L / 2);
+    
+    % Invertir vectores para que comiencen físicamente en y = 0 (anclaje fijo)
+    y_cc = flipud(y_cc);
+    w_cc = flipud(w_cc);
+end
+\end{lstlisting}
+
+\section{Código 4: Animación de los modos normales (sistema lineal)}
+\label{Código 4}
+\begin{lstlisting}
+%% Animación Simultánea de Modos Normales (del sistema lineal)
+clear; clc; close all;
+
+% PARÁMETROS FÍSICOS
+n = 6;              % # péndulos
+L = 1;              % Longitud total (m)
+M_total = 20;       % Masa total (kg)
+g = 9.81;           % Gravedad (m/s^2)
+l = L/n;            % Longitud de cada segmento
+m = M_total/n;      % Masa de cada partícula
+
+% 1. CONSTRUCCIÓN DE MATRICES (M y K)
+K = zeros(n,n);
+M = zeros(n,n);
+for i = 1:n
+    K(i,i) = m * g * l * (n - i + 1); 
+    for j = 1:n
+        M(i,j) = m * l^2 * (n - max(i,j) + 1);
+    end
+end
+
+% 2. CÁLCULO DE MODOS PROPIOS (VAPs y VEPs)
+[V, D] = eig(K, M);
+frecuencias_angulares = sqrt(diag(D));
+
+% Ordenar modos de menor a mayor frecuencia
+[frecuencias_angulares, idx] = sort(frecuencias_angulares);
+V = V(:, idx);
+
+% =========================================================================
+% PREGUNTA INTERACTIVA PARA GUARDAR VIDEO
+% =========================================================================
+opcion_video = questdlg('¿Deseas guardar la animación en un archivo de video MP4?', ...
+	'Guardar Video', ...
+	'Sí','No','No'); % 'No' es la opción por defecto
+
+guardar_video = strcmp(opcion_video, 'Sí');
+
+if guardar_video
+    nombre_archivo = sprintf('Modos_Normales_n%d.mp4', n);
+    v = VideoWriter(nombre_archivo, 'MPEG-4');
+    v.FrameRate = 50; % 50 fotogramas por segundo
+    v.Quality = 95;   % Alta calidad de compresión
+    open(v);
+    disp(['Grabando video... El archivo se guardará como: ', nombre_archivo]);
+end
+% =========================================================================
+
+% 3. CONFIGURACIÓN DE LA FIGURA Y SUBPLOTS
+fig = figure('Color', 'w', 'Position', [100, 100, 900, 600]);
+
+modos_a_graficar = min(n, 12); 
+columnas = ceil(sqrt(modos_a_graficar));
+filas = ceil(modos_a_graficar / columnas);
+
+amplitud_visual = 0.25; 
+hCuerdas = cell(modos_a_graficar, 1); 
+
+% Dibujado inicial de los subplots
+for modo = 1:modos_a_graficar
+    subplot(filas, columnas, modo);
+    grid on; hold on; axis equal;
+    
+    % Línea de equilibrio de fondo
+    plot([0, 0], [0, -L], '--', 'Color', [0.5 0.5 0.5], 'LineWidth', 1);
+    
+    % Crear el objeto gráfico animable
+    hCuerdas{modo} = plot(zeros(n+1,1), -(0:l:L), '-or', ...
+        'LineWidth', 2, 'MarkerFaceColor', 'b', 'MarkerSize', 4);
+    
+    xlim([-L*0.6, L*0.6]);
+    ylim([-L*1.1, L*0.1]);
+    
+    f_hz = frecuencias_angulares(modo) / (2*pi);
+    title(sprintf('Modo %d (%.2f s-1)', modo, f_hz), 'FontSize', 10);
+    
+    if modo > (filas-1)*columnas, xlabel('X (m)'); end
+    if mod(modo, columnas) == 1, ylabel('Y (m)'); end
+end
+
+sgtitle(sprintf('Movimiento de los Modos Normales (n = %d)', n), ...
+    'FontSize', 14, 'FontWeight', 'bold');
+
+% 4. BUCLE DE ANIMACIÓN
+t_anim = 0:0.02:10;
+fps_control = tic;
+
+for k = 1:length(t_anim)
+    t = t_anim(k);
+    
+    % Actualizar cada modo individualmente
+    for modo = 1:modos_a_graficar
+        theta_actual = amplitud_visual * (V(:, modo) / max(abs(V(:, modo)))) * cos(frecuencias_angulares(modo) * t);
+        
+        posX = [0; cumsum(l * sin(theta_actual))];
+        posY = [0; cumsum(-l * cos(theta_actual))];
+        
+        set(hCuerdas{modo}, 'XData', posX, 'YData', posY);
+    end
+    
+    % Forzar el renderizado en pantalla
+    drawnow;
+    
+    % Captura el frame actual de la figura
+    if guardar_video
+        frame = getframe(fig);
+        writeVideo(v, frame);
+    end
+    
+    % Sincronización para la reproducción en tiempo real
+    t_procesado = toc(fps_control);
+    pause(max(0, 0.02 - t_procesado));
+    fps_control = tic; 
+end
+
+% Cierre del archivo de video
+if guardar_video
+    close(v);
+    disp('¡Video guardado y exportado con éxito!');
+end
+\end{lstlisting}
+
+\section{Código 5: Espacio de fases 3D del sistema no lineal}
+\begin{lstlisting}
+    function Codigo5_espacio_de_fases()
+% Representación del espacio de fases 3D del doble péndulo considerando la 
+% energía constante
+close all;
+    % --- PARÁMETROS FÍSICOS ---
+    g = 9.81;
+    l = 1.0;
+    m = 20.0;
+    
+    % --- CONDICIONES INICIALES ---
+    theta1_0 = deg2rad(80);
+    theta2_0 = deg2rad(0);
+    omega1_0 = 0;
+    omega2_0 = 0;
+    z = [theta1_0; theta2_0; omega1_0; omega2_0]; % Vector de estado inicial
+    
+    % --- CONFIGURACIÓN DE LA ANIMACIÓN ---
+    t_total = 150;        % Tiempo total de simulación
+    dt = 0.05;           % Intervalo de tiempo para cada paso de animación
+
+    % ---Vídeo
+    opcion_video = questdlg('¿Deseas guardar la animación en un archivo de video MP4?', ...
+	'Guardar Video', ...
+	'Sí','No','No'); % 'No' es la opción por defecto
+
+    guardar_video = strcmp(opcion_video, 'Sí');
+
+    if guardar_video
+    nombre_archivo = sprintf('Espacio_Fases.mp4');
+    v = VideoWriter(nombre_archivo, 'MPEG-4');
+    v.FrameRate = 1/dt; % fotogramas por segundo
+    v.Quality = 95;   % Alta calidad de compresión
+    open(v);
+    disp(['Grabando video... El archivo se guardará como: ', nombre_archivo]);
+    end
+    % ---
+    
+    % Configuración de la ventana gráfica
+    figure('Position', [200, 100, 800, 600], 'Color', 'w');
+    
+    % Creamos una línea animada en 3D (el camino del espacio de fases)
+    h_trayectoria = animatedline('Color', [0 0.5 0.8], 'LineWidth', 1.5);
+    
+    % Creamos un punto que representa el "estado actual" del péndulo
+    hold on;
+    h_estado_actual = plot3(z(1), z(2), z(4), 'ro', 'MarkerFaceColor', 'r', 'MarkerSize', 8);
+    hold off;
+    
+    % Configuración de los ejes y etiquetas
+    xlabel('\theta_1 (Posición Péndulo 1) [rad]');
+    ylabel('\theta_2 (Posición Péndulo 2) [rad]');
+    zlabel('\omega_2 (Velocidad Péndulo 2) [rad/s]');
+    title('Espacio de Fases 3D en Tiempo Real');
+    
+    % Límites fijos para evitar que los ejes salten durante la animación
+    xlim([-pi, pi]);
+    ylim([-pi, pi]);
+    zlim([-10, 10]); 
+    
+    grid on;
+    view(45, 30); % Cambiamos la perspectiva de la cámara 3D
+    rotate3d on;  % Permite hacer clic y rotar el gráfico mientras corre
+    
+    % Opciones de precisión para el integrador
+    options = odeset('RelTol', 1e-6, 'AbsTol', 1e-8);
+    
+    % --- BUCLE DE SIMULACIÓN EN DIRECTO ---
+    fprintf('Iniciando animación... Puedes rotar el gráfico con el ratón.\n');
+    
+    for t_actual = 0:dt:t_total
+        % Si la ventana gráfica se cierra, detenemos el programa
+        if ~ishandle(h_trayectoria)
+            break;
+        end
+        
+        % Resolver el sistema solo para el pequeño intervalo [t_actual, t_actual + dt]
+        [~, z_sol] = ode45(@(t, z) derivadas(t, z, g, l, m), [t_actual, t_actual + dt], z, options);
+        
+        % El último punto de esta solución será el estado actual para la siguiente iteración
+        z = z_sol(end, :)';
+        
+        % Normalizar los ángulos al rango [-pi, pi] para que no se escapen del gráfico
+        theta1_norm = mod(z(1) + pi, 2*pi) - pi;
+        theta2_norm = mod(z(2) + pi, 2*pi) - pi;
+        omega2_actual = z(4);
+        
+        % Añadir el nuevo punto a la línea animada
+        addpoints(h_trayectoria, theta1_norm, theta2_norm, omega2_actual);
+        
+        % Actualizar la posición del punto rojo indicador
+        set(h_estado_actual, 'XData', theta1_norm, 'YData', theta2_norm, 'ZData', omega2_actual);
+        
+        % Forzar a Matlab a dibujar los cambios en la pantalla
+        drawnow;
+
+        if guardar_video
+        frame = getframe(gcf);
+        writeVideo(v, frame);
+        end
+    end
+    fprintf('Animación finalizada.\n');
+
+if guardar_video
+    close(v);
+    disp('¡Video guardado y exportado con éxito!');
+end
+end
+
+% --- MOVIMIENTO DEL PÉNDULO DOBLE ---
+function dzdt = derivadas(~, z, g, l, m)
+    t1 = z(1); t2 = z(2);
+    w1 = z(3); w2 = z(4);
+    
+    % Matriz de inercia
+    M = [2*m*l^2,          m*l^2*cos(t1 - t2);
+         m*l^2*cos(t1 - t2), m*l^2];
+         
+    % Fuerzas centrífugas y gravedad
+    F = [-2*m*g*l*sin(t1) - m*l^2*w2^2*sin(t1 - t2);
+         -m*g*l*sin(t2)   + m*l^2*w1^2*sin(t1 - t2)];
+         
+    % Aceleraciones
+    alpha = M \ F;
+    
+    dzdt = [w1; w2; alpha(1); alpha(2)];
+end
+\end{lstlisting}
+
+\section{Código 6: Secciones de Poincaré múltiples para distintos niveles de energía}
+\begin{lstlisting}
+    function Codigo6_secciones_Poincare_multiples()
+% Representación de la secciones de Poincaré múltiples para el péndulo
+% doble. En cada subplot se muestran varias secciones de Poincaré
+% superpuestas de distintas trayectorias (cada una de un mismo color) que
+% tienen la misma energía.
+close all;
+    % --- Configuración de parámetros físicos (n=2) ---
+    g = 9.81; 
+    l1 = 0.5; l2 = 0.5;
+    m1 = 10.0; m2 = 10.0;
+    
+    % --- REFERENCIA DE ENERGÍA ---
+    % E = 0 J  en reposo.
+    E_deseada = [2 15 40 70 100 150];
+    
+    num_trayectorias = 50; 
+    tspan = [0, 150]; 
+    
+    figure('Color', 'w', 'Position', [100, 100, 800, 600]);
+    hold on; grid on; box on;
+    
+    fprintf('Calculando Sección de Poincaré para Energía = %.2f J', E_deseada);
+    
+    % Rango de muestreo para theta1 (ajustado para energías bajas)
+    theta1_vals = linspace(-0.4, 0.4, num_trayectorias); 
+
+    sk=0;
+    sgtitle('Secciones de Poincaré','FontSize',20);
+
+    for E=E_deseada
+    sk=sk+1;
+    subplot(2,3,sk);
+    hold on;
+    title(sprintf('Energía = %.0f J', E), 'FontSize', 14);
+    xlabel('\theta_1 (rad)', 'FontSize', 12);
+    ylabel('\omega_1 (rad/s)', 'FontSize', 12);
+
+
+    for i = 1:num_trayectorias
+        th1 = theta1_vals(i);
+        th2 = 0;
+        om2 = 0;
+        
+        % Energía Potencial MODIFICADA: Se le suma el desfase para que en (0,0) sea V = 0
+        V_original = -m1*g*l1*cos(th1) - m2*g*(l1*cos(th1) + l2*cos(th2));
+        V_offset = (m1 + m2)*g*l1 + m2*g*l2; % Energía potencial en reposo
+        V = V_original + V_offset; 
+        
+        % Energía Cinética requerida
+        T_req = E - V;
+        
+        if T_req < 0
+            continue; % Energía inalcanzable para este ángulo inicial
+        end
+        
+        % Velocidad angular inicial om1
+        om1 = sqrt(2 * T_req / ((m1 + m2) * l1^2));
+        z0 = [th1; th2; om1; om2];
+        
+        % Configuración del detector de eventos (Sección de Poincaré)
+        opts = odeset('RelTol', 1e-7, 'AbsTol', 1e-9, 'Events', @event_poincare);
+        
+        % Simulación
+        [~, ~, te, ye, ie] = ode45(@(t, z) ec_movimiento(z, m1, m2, l1, l2, g), tspan, z0, opts);
+        
+        % Filtrar y graficar
+        if ~isempty(ye)
+            validos = ye(:,4) > 0; % Condición omega2 > 0
+            th1_puntos = ye(validos, 1);
+            om1_puntos = ye(validos, 3);
+            
+            % Normalizar ángulo
+            th1_puntos = mod(th1_puntos + pi, 2*pi) - pi;
+            plot(th1_puntos, om1_puntos, '.', 'MarkerSize', 4);
+        end
+    end
+
+    end
+    
+end
+
+%% --- FUNCIÓN DE EVENTOS ---
+function [value, isterminal, direction] = event_poincare(~, z)
+    value = z(2); % Detectar theta2 = 0
+    isterminal = 0; 
+    direction = 0;  
+end
+
+%% --- ECUACIONES DE MOVIMIENTO ---
+% Nota: Las ecuaciones de movimiento NO cambian, ya que las fuerzas dependen
+% de las derivadas del potencial (gradientes), y la constante que sumamos desaparece al derivar.
+function dzdt = ec_movimiento(z, m1, m2, l1, l2, g)
+    th1 = z(1); th2 = z(2);
+    om1 = z(3); om2 = z(4);
+    
+    M = [ (m1 + m2)*l1^2,          m2*l1*l2*cos(th1 - th2);
+          m2*l1*l2*cos(th1 - th2), m2*l2^2 ];
+      
+    F = [ -m2*l1*l2*om2^2*sin(th1 - th2) - (m1 + m2)*g*l1*sin(th1);
+           m2*l1*l2*om1^2*sin(th1 - th2) - m2*g*l2*sin(th2) ];
+       
+    alpha = M \ F;
+    dzdt = [om1; om2; alpha(1); alpha(2)];
+end
+\end{lstlisting}
+
+\end{document}
